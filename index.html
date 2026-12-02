@@ -24,18 +24,20 @@ h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:ba
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.app{max-width:520px;margin:0 auto;min-height:100dvh;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-.top{background:var(--esp);color:#f7efe7;padding:calc(18px + env(safe-area-inset-top)) 18px 26px;position:relative;overflow:hidden}
+.app{min-height:100dvh;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.ti{max-width:1180px;margin:0 auto;position:relative}
+.main{max-width:560px;margin:0 auto}.side{display:none}
+.top{background:var(--esp);color:#f7efe7;padding:calc(18px + env(safe-area-inset-top)) 18px 26px;overflow:hidden}
 .top .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font-family:Sora;font-weight:700;font-size:20px;letter-spacing:-.01em}
 .brand small{display:block;font:500 12px Inter;opacity:.7;letter-spacing:0}
 .top h1{font-size:30px;margin-top:22px;max-width:15ch}
 .top p{margin:6px 0 0;opacity:.8;font-size:15px}
-.cup{position:absolute;right:-6px;bottom:-8px;width:150px;height:150px;pointer-events:none}
+.cup{position:absolute;right:-24px;bottom:-34px;width:150px;height:150px;pointer-events:none}
 .steam path{animation:rise 3.2s ease-in-out infinite}.steam path:nth-child(2){animation-delay:.8s}
 @keyframes rise{0%{opacity:0;transform:translateY(6px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.steam path{animation:none;opacity:.6}}
-.ghost{background:transparent;border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.ghost{position:relative;z-index:1;background:rgba(43,26,18,.75);border:1px solid rgba(255,255,255,.35);color:inherit;border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
 .wrap{padding:0 16px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:16px 16px 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -105,6 +107,27 @@ textarea.in{min-height:72px;resize:vertical}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--esp);color:#fff;padding:10px 16px;border-radius:12px;z-index:20;font-size:15px;display:none;max-width:90vw}
 .toast.on{display:block}
+@media (min-width:900px){
+ .app{padding-bottom:40px}
+ .top{padding:28px 24px 40px}.top h1{font-size:44px;margin-top:30px;max-width:none}.top p{font-size:17px}
+ .cup{width:200px;height:200px;right:0;bottom:-50px}
+ .main{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;padding:0 24px;align-items:start}
+ .main.solo{display:block}
+ .side{display:block;position:sticky;top:16px;margin-top:16px}
+ .side .card{margin-top:0;background:var(--bg);border:1.5px solid var(--line)}
+ .bar{display:none!important}
+ .wrap{padding:0}.chips{padding:18px 0 4px}
+ .exg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px}.exg .ex:nth-child(2){border-top:0}
+ .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.cols>.card{margin-top:0}
+ .tabs{max-width:360px;margin:20px 0 4px}
+ .olist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}.olist .ord{margin-top:0}
+ .olist .card{grid-column:1/-1}
+ .stats{max-width:620px}
+ #aDate{max-width:320px}
+ .glist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.glist .ged{margin-top:0}
+ .sheet.on{align-items:center}.panel{max-width:440px;border-radius:24px}
+ .chip:hover,.opt:hover{border-color:var(--mute)}.opt[aria-pressed=true]:hover{border-color:var(--acc)}
+}
 </style>
 </head>
 <body>
@@ -160,7 +183,7 @@ async function goCloud(){
 /* ---------- estado de UI ---------- */
 let view=location.hash==='#admin'?'admin':'client';
 let day=TODAY, picks={}, cart=LS.get('ayura-cart',[]), myOrders=LS.get('ayura-mine',[]);
-let who=LS.get('ayura-who',{name:'',mode:'llevar'});
+let who=LS.get('ayura-who',{name:'',mode:'llevar'}),noteDraft='';
 let adminOk=SS.get('ayura-admin')==='1', aTab='pedidos', aDay=TODAY, draft=null;
 const saveCart=()=>LS.set('ayura-cart',cart);
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)};
@@ -173,19 +196,22 @@ function client(){
   const av=available();
   if(!av.find(m=>m.date===day)&&av.length)day=av[0].date;
   const m=menus[day]&&menus[day].published?menus[day]:null;
-  const head=`<header class="top"><div class="row"><div class="brand">Ayurá<small>Cafetería</small></div></div>
-    <h1>${m?(day===TODAY?'Menú de hoy':'Menú del '+esc(shortDay(day).toLowerCase())):'Menú del día'}</h1><p>${esc(longDate(m?day:TODAY))}</p>${CUP}</header>`;
-  if(!av.length) return head+`<div class="wrap"><div class="card empty"><h2>Hoy no hay menú publicado</h2><p>Vuelve más tarde o pregunta en caja. Publicamos el almuerzo cada mañana.</p></div></div>`+foot();
+  const head=`<header class="top"><div class="ti"><div class="row"><div class="brand">Ayurá<small>Cafetería</small></div></div>
+    <h1>${m?(day===TODAY?'Menú de hoy':'Menú del '+esc(shortDay(day).toLowerCase())):'Menú del día'}</h1><p>${esc(longDate(m?day:TODAY))}</p>${CUP}</div></header>`;
+  if(!av.length) return head+`<div class="main solo"><div class="wrap"><div class="card empty"><h2>Hoy no hay menú publicado</h2><p>Vuelve más tarde o pregunta en caja. Publicamos el almuerzo cada mañana.</p></div></div></div>`+foot();
   const chips=av.length>1?`<div class="chips" role="group" aria-label="Elegir día">${av.map(x=>`<button class="chip" data-day="${esc(x.date)}" aria-pressed="${x.date===day}"><b>${esc(shortDay(x.date))}</b><span>${esc(shortDate(x.date))}</span></button>`).join('')}</div>`:'';
   const g=m.groups||[];const full=g.every((x,i)=>picks[i]!=null);
   const lunch=`<section class="card"><div class="head"><h2>${esc(m.title||'Almuerzo del día')}</h2><span class="price">${cop(m.price)}</span></div>
     <p class="sub">Elige una opción de cada grupo.</p>
     ${g.map((x,i)=>`<div class="grp"><h3>${esc(x.name)}</h3><div class="opts">${(x.choices||[]).map((c,j)=>`<button class="opt" data-g="${i}" data-c="${j}" aria-pressed="${picks[i]===j}">${esc(c)}</button>`).join('')}</div></div>`).join('')}
     <button class="btn acc mt" id="addLunch" ${full?'':'disabled'}>${full?'Agregar almuerzo · '+cop(m.price):'Elige '+(g.length-Object.keys(picks).length)+' opción(es) más'}</button></section>`;
-  const ex=(m.extras||[]).length?`<section class="card"><h2>Adicionales</h2><div class="mt">${m.extras.map((e,i)=>{const q=cart.find(l=>l.date===day&&l.kind==='x'&&l.label===e.name)?.qty||0;
+  const ex=(m.extras||[]).length?`<section class="card"><h2>Adicionales</h2><div class="mt exg">${m.extras.map((e,i)=>{const q=cart.find(l=>l.date===day&&l.kind==='x'&&l.label===e.name)?.qty||0;
     return `<div class="ex"><div class="n"><b>${esc(e.name)}</b><span class="price">${cop(e.price)}</span></div><div class="step"><button data-x="${i}" data-d="-1" aria-label="Quitar ${esc(e.name)}" ${q?'':'disabled'}>−</button><output>${q}</output><button data-x="${i}" data-d="1" aria-label="Agregar ${esc(e.name)}">+</button></div></div>`}).join('')}</div></section>`:'';
-  return head+chips+`<div class="wrap">${lunch}${ex}${mine()}</div>`+foot();
+  return head+`<div class="main"><div>${chips}<div class="wrap">${lunch}${ex}${mine()}</div></div>${wide()?`<aside class="side" aria-label="Tu pedido">${cartBox()}</aside>`:''}</div>`+foot();
 }
+const mq=matchMedia('(min-width:900px)');const wide=()=>mq.matches;
+mq.addEventListener?.('change',()=>{if(wide())$('#sheet').classList.remove('on');render()});
+function cartBox(){return cartFor(day).length?`<div class="card">${cartSheet(true)}</div>`:`<div class="card"><h2>Tu pedido</h2><p class="sub">${esc(longDate(day))}</p><p class="empty" style="padding:26px 0 8px">Elige tu almuerzo y tus adicionales. Aquí verás el resumen antes de enviarlo.</p></div>`}
 function mine(){
   const list=myOrders.map(id=>orders.find(o=>o.id===id)).filter(Boolean).filter(o=>o.date>=TODAY).slice(-3).reverse();
   if(!list.length)return'';
@@ -199,15 +225,15 @@ function bar(){
   const n=ls.reduce((s,l)=>s+l.qty,0);
   b.hidden=false;b.innerHTML=`<button class="btn" id="openCart"><span>Ver pedido <span class="badge">${n}</span></span><span class="price">${cop(total(ls))}</span></button>`;
 }
-function cartSheet(){
+function cartSheet(inline){
   const ls=cartFor(day);
-  return `<div class="head"><h2>Tu pedido</h2><button class="x" data-close>Cerrar</button></div><p class="sub">${esc(longDate(day))}</p>
+  return `<div class="head"><h2>Tu pedido</h2>${inline?'':'<button class="x" data-close>Cerrar</button>'}</div><p class="sub">${esc(longDate(day))}</p>
   ${ls.map((l,i)=>`<div class="line-it"><div class="n"><b>${l.qty} × ${esc(l.label)}</b>${l.picks?`<small>${l.picks.map(esc).join(' · ')}</small>`:''}<small class="price">${cop(l.price*l.qty)}</small></div><button class="x" data-rm="${i}">Quitar</button></div>`).join('')}
   <form id="sendForm" novalidate><label class="f" for="nm">Tu nombre</label><input class="in" id="nm" autocomplete="given-name" value="${esc(who.name)}" placeholder="Ej. Laura">
   <p class="err" id="nmErr"></p>
   <span class="f" style="display:block;font-weight:600;font-size:14px;margin:6px 0">¿Cómo lo quieres?</span>
   <div class="seg"><button type="button" class="opt" data-mode="llevar" aria-pressed="${who.mode==='llevar'}">Para llevar</button><button type="button" class="opt" data-mode="mesa" aria-pressed="${who.mode==='mesa'}">Comer aquí</button></div>
-  <label class="f" for="nt">Nota para la cocina (opcional)</label><textarea class="in" id="nt" placeholder="Sin cebolla, poca sal…"></textarea>
+  <label class="f" for="nt">Nota para la cocina (opcional)</label><textarea class="in" id="nt" placeholder="Sin cebolla, poca sal…">${esc(noteDraft)}</textarea>
   <div class="tot"><span>Total</span><span>${cop(total(ls))}</span></div>
   <button class="btn acc mt" id="send" type="submit">Enviar pedido</button><p class="err" id="sendErr"></p></form>`;
 }
@@ -219,15 +245,15 @@ function doneSheet(o){
 
 /* ---------- vista admin ---------- */
 function admin(){
-  const head=`<header class="top"><div class="row"><div class="brand">Ayurá<small>Panel de administración</small></div>${adminOk?'<button class="ghost" id="logout">Salir</button>':'<a class="ghost" href="#" style="text-decoration:none">Ver menú</a>'}</div>
-  <h1>${adminOk?(aTab==='pedidos'?'Pedidos':'Menú del día'):'Inicia sesión'}</h1><p>${adminOk?esc(longDate(aTab==='pedidos'?aDay:aDay)):'Solo personal de la cafetería'}</p>${CUP}</header>`;
-  if(!adminOk) return head+`<div class="wrap"><form class="card" id="login" novalidate>
+  const head=`<header class="top"><div class="ti"><div class="row"><div class="brand">Ayurá<small>Panel de administración</small></div>${adminOk?'<button class="ghost" id="logout">Salir</button>':'<a class="ghost" href="#" style="text-decoration:none">Ver menú</a>'}</div>
+  <h1>${adminOk?(aTab==='pedidos'?'Pedidos':'Menú del día'):'Inicia sesión'}</h1><p>${adminOk?esc(longDate(aTab==='pedidos'?aDay:aDay)):'Solo personal de la cafetería'}</p>${CUP}</div></header>`;
+  if(!adminOk) return head+`<div class="main solo" style="max-width:460px"><div class="wrap"><form class="card" id="login" novalidate>
     <label class="f" for="u">Usuario</label><input class="in" id="u" autocomplete="username" autocapitalize="none">
     <label class="f" for="p">Contraseña</label><input class="in" id="p" type="password" autocomplete="current-password">
     <p class="err" id="lErr"></p><button class="btn" type="submit">Entrar</button>
-    <p class="small mt">Demo: usuario <b>admin</b>, contraseña <b>ayura123</b></p></form></div>`;
+    <p class="small mt">Demo: usuario <b>admin</b>, contraseña <b>ayura123</b></p></form></div></div>`;
   const tabs=`<div class="tabs" role="tablist"><button role="tab" data-tab="pedidos" aria-selected="${aTab==='pedidos'}">Pedidos</button><button role="tab" data-tab="menu" aria-selected="${aTab==='menu'}">Menú</button></div>`;
-  return head+tabs+`<div class="wrap">${aTab==='pedidos'?ordersView():menuEditor()}</div><div class="foot"><a href="#">Ver como cliente</a></div>`;
+  return head+`<div class="main solo"><div class="wrap">${tabs.replace('class="tabs"','class="tabs" style="margin-left:0;margin-right:0"')}${aTab==='pedidos'?ordersView():menuEditor()}</div></div><div class="foot"><a href="#">Ver como cliente</a></div>`;
 }
 function dayPicker(){
   const sched=Object.keys(menus).filter(d=>d>=TODAY).sort();
@@ -239,11 +265,11 @@ function ordersView(){
   const os=orders.filter(o=>o.date===aDay).sort((a,b)=>b.at-a.at);
   const c=s=>os.filter(o=>o.status===s).length;
   return dayPicker()+`<div class="stats"><div><b>${c('nuevo')}</b><span>Por preparar</span></div><div><b>${c('listo')}</b><span>Listos</span></div><div><b class="price" style="font-size:18px">${cop(total(os.map(o=>({price:o.total,qty:1}))))}</b><span>Vendido</span></div></div>
-  ${os.length?os.map(o=>`<article class="ord ${esc(o.status)}"><div class="head"><h3>#${esc(o.num)} · ${esc(o.name)}</h3>${pill(o.status)}</div>
+  <div class="olist mt">${os.length?os.map(o=>`<article class="ord ${esc(o.status)}"><div class="head"><h3>#${esc(o.num)} · ${esc(o.name)}</h3>${pill(o.status)}</div>
   <p class="small" style="margin:4px 0 0">${new Date(o.at).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'})} · ${o.mode==='mesa'?'Comer aquí':'Para llevar'} · <span class="price">${cop(o.total)}</span></p>
   <ul>${(o.lines||[]).map(l=>`<li>${esc(l.qty)} × ${esc(l.label)}${l.picks?`<br><small>${l.picks.map(esc).join(' · ')}</small>`:''}</li>`).join('')}</ul>
   ${o.note?`<p class="small" style="margin:0">Nota: ${esc(o.note)}</p>`:''}
-  <div class="acts">${o.status==='nuevo'?`<button class="btn acc" data-st="listo" data-id="${esc(o.id)}">Marcar listo</button>`:o.status==='listo'?`<button class="btn" data-st="entregado" data-id="${esc(o.id)}">Entregado</button><button class="btn line" data-st="nuevo" data-id="${esc(o.id)}">Deshacer</button>`:`<button class="btn line" data-st="listo" data-id="${esc(o.id)}">Deshacer</button>`}</div></article>`).join(''):`<div class="card empty"><h2>Sin pedidos para este día</h2><p>Cuando un cliente envíe su pedido aparecerá aquí al instante.</p></div>`}`;
+  <div class="acts">${o.status==='nuevo'?`<button class="btn acc" data-st="listo" data-id="${esc(o.id)}">Marcar listo</button>`:o.status==='listo'?`<button class="btn" data-st="entregado" data-id="${esc(o.id)}">Entregado</button><button class="btn line" data-st="nuevo" data-id="${esc(o.id)}">Deshacer</button>`:`<button class="btn line" data-st="listo" data-id="${esc(o.id)}">Deshacer</button>`}</div></article>`).join(''):`<div class="card empty"><h2>Sin pedidos para este día</h2><p>Cuando un cliente envíe su pedido aparecerá aquí al instante.</p></div>`}</div>`;
 }
 function menuEditor(){
   if(!draft||draft.date!==aDay){
@@ -257,8 +283,8 @@ function menuEditor(){
   <div class="two"><div><label class="f" for="mt">Nombre</label><input class="in" id="mt" data-f="title" value="${esc(d.title)}"></div>
   <div><label class="f" for="mp">Precio (COP)</label><input class="in" id="mp" data-f="price" inputmode="numeric" value="${esc(d.price)}"></div></div>
   <h3 class="mt" style="font-size:17px">Grupos de opciones</h3><p class="small" style="margin:4px 0 0">El cliente elige una de cada grupo. Separa las opciones con comas.</p>
-  ${d.groups.map((g,i)=>`<div class="ged"><div class="r"><input class="in" aria-label="Nombre del grupo" data-gn="${i}" value="${esc(g.name)}"><button class="x" data-gdel="${i}">Quitar</button></div>
-  <textarea class="in" style="margin-top:8px;min-height:56px" aria-label="Opciones de ${esc(g.name)}" data-gc="${i}">${esc(g.choices.join(', '))}</textarea></div>`).join('')}
+  <div class="glist mt">${d.groups.map((g,i)=>`<div class="ged"><div class="r"><input class="in" aria-label="Nombre del grupo" data-gn="${i}" value="${esc(g.name)}"><button class="x" data-gdel="${i}">Quitar</button></div>
+  <textarea class="in" style="margin-top:8px;min-height:56px" aria-label="Opciones de ${esc(g.name)}" data-gc="${i}">${esc(g.choices.join(', '))}</textarea></div>`).join('')}</div>
   <button class="btn line mt" id="gAdd">Agregar grupo</button>
   <h3 class="mt" style="font-size:17px">Adicionales</h3>
   ${d.extras.map((e,i)=>`<div class="ged r" style="display:flex;gap:8px;align-items:center"><input class="in" aria-label="Producto" data-en="${i}" value="${esc(e.name)}"><input class="in" style="max-width:110px" aria-label="Precio" inputmode="numeric" data-ep="${i}" value="${esc(e.price)}"><button class="x" data-edel="${i}">Quitar</button></div>`).join('')}
@@ -289,7 +315,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.x!=null){const e2=menus[day].extras[+t.dataset.x];let l=cart.find(l=>l.date===day&&l.kind==='x'&&l.label===e2.name);
     if(!l){l={date:day,kind:'x',label:e2.name,price:+e2.price,qty:0};cart.push(l)}l.qty+=+t.dataset.d;cart=cart.filter(x=>x.qty>0);saveCart();return render()}
   if(t.id==='openCart')return openSheet(cartSheet());
-  if(t.dataset.rm!=null){const ls=cartFor(day);const l=ls[+t.dataset.rm];cart=cart.filter(x=>x!==l);saveCart();bar();return cartFor(day).length?openSheet(cartSheet()):closeSheet()}
+  if(t.dataset.rm!=null){const ls=cartFor(day);const l=ls[+t.dataset.rm];cart=cart.filter(x=>x!==l);saveCart();if(wide())return render();bar();return cartFor(day).length?openSheet(cartSheet()):closeSheet()}
   if(t.dataset.mode){who.mode=t.dataset.mode;LS.set('ayura-who',who);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.id==='logout'){adminOk=false;SS.set('ayura-admin','0');return render()}
   if(t.dataset.tab){aTab=t.dataset.tab;return render()}
@@ -308,14 +334,15 @@ document.addEventListener('click',async e=>{
     catch{t.disabled=false;$('#mErr').textContent='No se pudo guardar. Revisa tu conexión e intenta de nuevo.'}
   }
 });
-document.addEventListener('input',e=>{const t=e.target;if(!draft)return;
+document.addEventListener('input',e=>{const t=e.target;if(draft){
   if(t.dataset.f)draft[t.dataset.f]=t.value;
   if(t.dataset.gn!=null)draft.groups[+t.dataset.gn].name=t.value;
   if(t.dataset.gc!=null)draft.groups[+t.dataset.gc].choices=t.value.split(',');
   if(t.dataset.en!=null)draft.extras[+t.dataset.en].name=t.value;
   if(t.dataset.ep!=null)draft.extras[+t.dataset.ep].price=t.value;
-  if(t.id==='pub'){draft.published=t.checked;$('#saveMenu').textContent=t.checked?'Guardar y publicar':'Guardar borrador'}
-  if(t.id==='nm'){$('#nmErr').textContent=''}});
+  if(t.id==='pub'){draft.published=t.checked;$('#saveMenu').textContent=t.checked?'Guardar y publicar':'Guardar borrador'}}
+  if(t.id==='nm'){who.name=t.value;$('#nmErr').textContent=''}
+  if(t.id==='nt')noteDraft=t.value});
 document.addEventListener('change',e=>{if(e.target.id==='aDate'&&e.target.value){aDay=e.target.value;draft=null;render()}});
 document.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='login'){const u=$('#u').value.trim().toLowerCase(),p=$('#p').value;
@@ -324,7 +351,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();
     who.name=name;LS.set('ayura-who',who);const ls=cartFor(day);const b=$('#send');b.disabled=true;b.textContent='Enviando…';
     const o={date:day,num:String(Math.floor(100+Math.random()*900)),name,mode:who.mode,note:$('#nt').value.trim().slice(0,200),
       lines:ls.map(l=>({label:l.label,picks:l.picks||null,qty:l.qty,price:l.price})),total:total(ls),status:'nuevo',at:Date.now()};
-    try{await store.addOrder(o);if(mode==='local')render();myOrders.push(o.id);LS.set('ayura-mine',myOrders.slice(-20));cart=cart.filter(l=>l.date!==day);saveCart();bar();$('#panel').innerHTML=doneSheet(o)}
+    try{await store.addOrder(o);if(mode==='local')render();myOrders.push(o.id);LS.set('ayura-mine',myOrders.slice(-20));cart=cart.filter(l=>l.date!==day);saveCart();noteDraft='';render();openSheet(doneSheet(o))}
     catch{b.disabled=false;b.textContent='Enviar pedido';$('#sendErr').textContent='No pudimos enviar el pedido. Revisa tu conexión e intenta de nuevo.'}}
 });
 render();
